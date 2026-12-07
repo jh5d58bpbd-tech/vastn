@@ -194,16 +194,17 @@ def downlight(x, z, I=6.0, inner=20, outer=50, yc=None):
 
 setg('ceiling')
 # 天井: クロス仕上げ（薄いグレー）— no board seams
-for x in (1.15, 2.65, 4.15):
-    for z in (2.75, 4.55, 6.35, 8.15, 9.95, 11.2):
-        if not (x == 2.65 and z in (4.55, 9.95)):
-            downlight(x, z, I=4.6, inner=18, outer=50)
-for x in (1.0, 2.6):
-    downlight(x, 1.0, I=4.6)
-downlight(4.6, 1.1, I=4.0)       # 前室用 ダウンライト x1
-downlight(5.5, 3.25, I=3.0)
-for z in (6.4, 8.55, 10.6):
-    downlight(4.95, z, I=3.6, outer=44)
+# ダウンライトは「必要な所だけ」（2026-12 ユーザー指示）: 席・カウンター・作業・出入口の上に計12台。
+# 均等グリッド（16台）と前室の重複2台は撤去。器具の位置はレイアウト（家具）に合わせて決めている。
+for (x, z) in ((1.92, 3.26), (0.98, 3.84)):                 # 斜めハイカウンター（天板の中心線上に2台）
+    downlight(x, z, I=5.0, inner=16, outer=44)
+for (x, z) in ((1.9, 6.8), (1.9, 10.3)):                    # 丸テーブル 各1台
+    downlight(x, z, I=5.0, inner=16, outer=44)
+for z in (6.5, 8.55, 10.6):                                 # ベンチソファ前の角テーブル 各1台（少しソファ寄り）
+    downlight(4.35, z, I=4.8, inner=16, outer=44)
+downlight(4.6, 1.1, I=4.0)                                  # 前室 SD2 側の出入り
+downlight(5.5, 3.25, I=3.0)                                 # 自販機
+downlight(1.0, 11.2, I=3.6, outer=48)                       # AD3 扉・窓側の通路
 # ceiling cassette ACs (existing, reuse)
 for zc in (4.55, 9.95):
     box(2.23, H-0.035, zc-0.42, 3.07, H, zc+0.42, 'ac')
