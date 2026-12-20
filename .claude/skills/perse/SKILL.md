@@ -32,7 +32,12 @@ description: 依頼者X（内装工事・リフォーム会社）の内装パー
 5. **本番**：1440×900・96〜128spp（1面 約5〜10分）。できた順に1枚ずつ送る。
 6. **昼・夜の2パターン**：`SCENE=<案件> [VARIANT=<案>] ./run_daynight.sh <view>` → `out/daynight/<案件>_<view>_day.jpg / _night.jpg`
    （夜＝窓の外を夜空にし、昼光を消して室内照明だけで描く）
-7. **提案セット**：パース＋`perse_handoff/templates/仕上げ表_テンプレート.md`＋`見積たたき台_テンプレート.md`。見積は数量の整理まで、単価・金額は空欄。
+7. **提案セット**：パース＋`perse_handoff/templates/仕上げ表_テンプレート.md`＋見積たたき台。
+   **単価を入れるとき**は依頼者の見積ツール（`sturdy-octo-succotash`、無ければ `git clone` して隣に置く）のデータを使う：
+   明細 JSON（見本 `perse_handoff/estimate/例_洗面所.json`。各行に `コード` / `品番` / `仕入ID` のどれかと数量・根拠）を書き、
+   `python3 perse_handoff/estimate/perse_quote.py <明細.json>` → 単価・金額・出典つきの `.md` と、見積ツール用の `.quote.json`。
+   単価は 単価マスタ → 品番の材工計算 → 仕入値＋`estimate/材工ルール.csv` の手間 の順。どれにも無ければ空欄のまま「要確認」として依頼者に聞く。
+   材工ルール（手間・切上げ）は依頼者が決めたものだけを `材工ルール.csv` に足す。PDF の見積書は見積ツールの `tools/quote.py calc` → `tools/render.py`。
 8. **写真のまま床・壁紙だけ変える**場合：`perse_handoff/photo/senmen_photo_retouch.py` を見本に、写真の陰影を残して範囲を切り抜き、遠近に合わせて合成する（3Dにしない）。
 9. **保存**：完成画像は `perse_handoff/renders/<案件>/` に置き、指示を反映したら README の確定仕様・修正の経緯・未確定事項を更新して、commit・push する。
 
