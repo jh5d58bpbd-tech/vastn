@@ -18,7 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'render'))
 import importlib  # noqa: E402
-SCENE = os.environ.get('SCENE', 'kyuke')          # scene module in render/ (kyuke = staff room, morikawa = 森川ビル)
+SCENE = os.environ.get('SCENE', 'kyuke')          # scene module in render/ (kyuke = staff room, bbldg = Bビル)
 kyuke = importlib.import_module(SCENE)            # builds MATS / PRIMS / LIGHTS / VIEWS on import
 if SCENE == 'kyuke':
     import variants  # noqa: E402

@@ -210,7 +210,7 @@ for zc in (4.55, 9.95):
     box(2.23, H-0.035, zc-0.42, 3.07, H, zc+0.42, 'ac')
     box(2.41, H-0.037, zc-0.24, 2.89, H-0.035, zc+0.24, 'grille')
 
-# ============================== kitchen: Estetico compact kitchen W1200 D600 H850 (smoky grey) ===
+# ============================== kitchen: kitchen K compact kitchen W1200 D600 H850 (smoky grey) ===
 setg('kitchen')
 KZ1, KZ2, KD, KH = 0.85, 2.05, 0.60, 0.85
 # NOTE: this block is authored at z 0.85-2.05 and the whole 'kitchen' group is shifted by -0.28 further down
@@ -474,7 +474,7 @@ VIEWS = {
     'south': view(3.45, 2.25, 2.3, 11.8, 80),
     # from the window corner looking back toward the kitchen and louver
     'north': view(3.95, 11.50, 0.9, 0.0, 80, drop={'plant_se'}),
-    # toward the Estetico kitchen and the front-room louver
+    # toward the kitchen K kitchen and the front-room louver
     'kitchen': view(3.55, 2.85, 0.5, 0.75, 80, drop={'plant_n'}, cy=1.35),
 }
 ENV = (1.35, 1.40, 1.45)

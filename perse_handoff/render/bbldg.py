@@ -1,11 +1,11 @@
-"""森川ビル リフォーム — scene for the Cycles converter (blender/kyuke_cycles.py, SCENE=morikawa).
+"""Bビル リフォーム — scene for the Cycles converter (blender/kyuke_cycles.py, SCENE=bbldg).
 
-Design follows the client's reference perse (refs/morikawa/): exposed concrete walls & ceiling
+Design follows the client's reference perse (refs/bbldg/): exposed concrete walls & ceiling
 (formwork joints + tie holes on the TV wall), rich walnut/acacia flooring, walnut trims,
 dropped beams with black track spots, lit niche, monstera, black-leg stools.
 
 Units: metres. x = east, y = up, z = south. Origin = north-west corner of the plan's overall
-dimension box (the room's west wall is x=0, north wall z=0). Plan: refs/morikawa/01_平面図.pdf
+dimension box (the room's west wall is x=0, north wall z=0). Plan: refs/bbldg/01_平面図.pdf
 """
 import math
 import random
