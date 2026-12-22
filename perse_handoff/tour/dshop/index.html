@@ -1,0 +1,210 @@
+<title>和食店 ウォークスルー</title>
+<meta name="claude:search" content="和食店の内装を360°で見て歩けるウォークスルー。ドラッグで見回し、床の丸印や部屋名ボタンで入口・カウンター・個室・掘りごたつ席・半個室・トイレへ移動できる。昼と夜の照明を切り替えられ、右下の平面図で現在地と向きが分かる。バーチャル内見・360度パースのような画面。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#12100e;--ink:#f1ebe1;--dim:#b9ae9e;--wood:#c8955a;--glass:rgba(18,16,14,.72);--line:rgba(241,235,225,.18)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 "Hiragino Sans","Noto Sans JP","Yu Gothic",system-ui,sans-serif}
+#view{position:fixed;inset:0;touch-action:none;cursor:grab}
+#view.drag{cursor:grabbing}
+canvas{display:block}
+.panel{position:fixed;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+#head{top:calc(12px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));padding:10px 14px;max-width:min(420px,calc(100vw - 150px))}
+h1{font:600 20px/1.2 "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;margin:0 0 2px;letter-spacing:.04em}
+#room{color:var(--wood);font-weight:600;font-size:14px}
+#memo{color:var(--dim);font-size:13px;margin:4px 0 0}
+#mode{top:calc(12px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;padding:4px;gap:4px}
+#mode button{all:unset;cursor:pointer;min-width:52px;height:40px;text-align:center;border-radius:10px;color:var(--dim);font-weight:600}
+#mode button[aria-pressed=true]{background:var(--wood);color:#1b130b}
+#mode button:focus-visible,#rooms button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#rooms{left:0;right:0;bottom:0;border-radius:0;border-width:1px 0 0;display:flex;gap:6px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left,0px)) calc(8px + env(safe-area-inset-bottom,0px));scroll-snap-type:x proximity}
+#rooms button{all:unset;flex:none;cursor:pointer;scroll-snap-align:start;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);color:var(--ink);font-size:14px;white-space:nowrap}
+#rooms button[aria-current=true]{background:var(--ink);color:var(--bg);font-weight:600}
+#map{right:max(12px,env(safe-area-inset-right,0px));bottom:calc(68px + env(safe-area-inset-bottom,0px));width:min(230px,38vw);padding:8px}
+#map svg{display:block;width:100%;height:auto}
+#map .rm{fill:rgba(241,235,225,.06);stroke:rgba(241,235,225,.45);stroke-width:.05}
+#map .lb{fill:var(--dim);font-size:.42px}
+#map .nd{fill:var(--dim);cursor:pointer}
+#map .nd.on{fill:var(--wood)}
+#map .cone{fill:rgba(200,149,90,.38)}
+#hot{position:fixed;inset:0;pointer-events:none}
+.hs{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:var(--ink);font:600 12px/1.2 inherit}
+.hs[hidden]{display:none}
+.hs i{display:block;width:var(--s);height:var(--s);border-radius:50%;border:2px solid rgba(255,255,255,.9);background:rgba(200,149,90,.35);box-shadow:0 0 0 4px rgba(0,0,0,.18)}
+.hs span{background:var(--glass);padding:3px 8px;border-radius:10px;white-space:nowrap}
+.hs:hover i,.hs:focus-visible i{background:rgba(200,149,90,.8)}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;font-size:14px}
+#tip{left:50%;transform:translateX(-50%);bottom:calc(68px + env(safe-area-inset-bottom,0px));padding:6px 12px;font-size:13px;color:var(--dim);transition:opacity .6s}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s}
+@media(max-width:600px){#map{width:min(170px,42vw)}h1{font-size:17px}#memo{display:none}#tip{display:none}}
+@media(prefers-reduced-motion:reduce){#fade,#tip{transition:none}}
+</style>
+
+<div id="view" aria-label="360°ビュー（ドラッグで見回す）"></div>
+<div id="hot"></div>
+<div id="fade"></div>
+<div id="head" class="panel"><h1>和食店 ウォークスルー</h1><div id="room">入口</div><p id="memo"></p></div>
+<div id="mode" class="panel" role="group" aria-label="照明"><button id="m-day" aria-pressed="false">昼</button><button id="m-night" aria-pressed="true">夜</button></div>
+<div id="map" class="panel"><svg id="plan" viewBox="-0.4 -0.4 13.3 10.0" aria-label="平面図"></svg></div>
+<div id="tip" class="panel">ドラッグで見回す・丸印で移動・2本指／ホイールでズーム</div>
+<div id="load" class="panel">読み込み中…</div>
+<nav id="rooms" class="panel" aria-label="部屋へ移動"></nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
+<script>
+{
+// 図面の座標（m）: x=東, z=南, 原点=北西の角。目線の高さ y。
+const N = [
+  {id:'p01',name:'入口',x:9.05,z:8.25,y:1.55,f:0,yaw:-35,to:['p02','p09','p03'],memo:'床 フロアタイル600角 ダークグレー／入口 木格子の両開き扉／レジカウンター 木'},
+  {id:'p02',name:'通路',x:9.00,z:5.70,y:1.55,f:0,yaw:-40,to:['p01','p04','p05','p07','p08','p09','p03'],memo:'床 フロアタイル／天井 木格子＋上部 黒／黒スポット'},
+  {id:'p03',name:'カウンター席',x:4.60,z:6.75,y:1.55,f:0,yaw:0,to:['p02','p10','p04','p01'],memo:'床 塩ビシート ライトグレー／天板 木 H750・腰 左官調ダークグレー／厨房 黒＋酒棚／天板下 間接照明'},
+  {id:'p04',name:'カウンター返し',x:8.05,z:4.30,y:1.55,f:0,yaw:-90,to:['p02','p05','p03'],memo:'床 塩ビシート／カウンター L字の返し・椅子2脚'},
+  {id:'p05',name:'個室前',x:8.95,z:3.15,y:1.55,f:0,yaw:0,to:['p06','p02','p04','p07'],memo:'個室入口 格子引戸（片引き）'},
+  {id:'p06',name:'個室',x:8.05,z:1.36,y:1.55,f:0,yaw:90,to:['p05'],memo:'床 タイルカーペット ダーク／壁 左官調ダーク／折上げ天井の間接照明／ガラス球ペンダント／大理石調テーブル・8席'},
+  {id:'p07',name:'掘りごたつ席2',x:10.05,z:3.82,y:1.20,f:0.4,yaw:90,to:['p02','p05','p08'],memo:'小上がり FL+400 木目フローリング／席の間は通路（宴会時は置床）'},
+  {id:'p08',name:'掘りごたつ席1',x:10.05,z:5.74,y:1.20,f:0.4,yaw:90,to:['p02','p07','p09'],memo:'小上がり FL+400 木目フローリング／座卓・座布団'},
+  {id:'p09',name:'半個室',x:10.05,z:7.30,y:1.55,f:0,yaw:115,to:['p01','p02','p08'],memo:'床 木目フローリング FL±0／壁 左官調／4席'},
+  {id:'p10',name:'トイレ前',x:2.05,z:6.55,y:1.55,f:0,yaw:0,to:['p03','p11'],memo:'通路 フロアタイル／トイレ扉'},
+  {id:'p11',name:'トイレ1',x:1.05,z:5.05,y:1.55,f:0,yaw:-90,to:['p10'],memo:'床 塩ビシート（トイレ用）／壁・天井 ビニルクロス'},
+];
+const byId = Object.fromEntries(N.map(n => [n.id, n]));
+const rad = d => d * Math.PI / 180;
+// 図面の向き → three.js（パノラマ中心=北=-X、東=-Z）
+const T = (dx, dy, dz) => new THREE.Vector3(dz, dy, -dx);
+
+const view = document.getElementById('view'), hot = document.getElementById('hot');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
+const geo = new THREE.SphereGeometry(50, 96, 48); geo.scale(-1, 1, 1);
+const mat = new THREE.MeshBasicMaterial({color:0xffffff});
+scene.add(new THREE.Mesh(geo, mat));
+const loader = new THREE.TextureLoader(), cache = {};
+
+let mode = 'night', cur = null, yaw = 0, pitch = -5, fov = 75;
+try { const m = localStorage.getItem('dshop-mode'); if (m === 'day' || m === 'night') mode = m; } catch (e) {}
+
+function tex(id, m) {
+  const k = m + '/' + id;
+  if (!cache[k]) cache[k] = new Promise((ok, ng) => loader.load(k + '.jpg', t => { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; ok(t); }, undefined, ng));
+  return cache[k];
+}
+const load = document.getElementById('load');
+async function go(id, keepDir) {
+  const n = byId[id]; if (!n || n === cur) return;
+  load.hidden = false;
+  const fade = document.getElementById('fade');
+  if (cur) { fade.style.opacity = 1; await new Promise(r => setTimeout(r, 220)); }
+  let t;
+  try { t = await tex(id, mode); } catch (e) { load.textContent = '画像を読み込めませんでした'; return; }
+  if (cur && keepDir !== true) { yaw = Math.atan2(n.x - cur.x, -(n.z - cur.z)) * 180 / Math.PI; pitch = -5; }
+  if (!cur || keepDir === 'room') { yaw = n.yaw; pitch = -5; }
+  cur = n; mat.map = t; mat.needsUpdate = true;
+  load.hidden = true; fade.style.opacity = 0;
+  document.getElementById('room').textContent = n.name;
+  document.getElementById('memo').textContent = n.memo;
+  for (const b of document.querySelectorAll('#rooms button')) b.setAttribute('aria-current', b.dataset.id === id);
+  document.querySelector(`#rooms button[data-id="${id}"]`)?.scrollIntoView({block:'nearest', inline:'nearest'});
+  buildHot(); drawMap();
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  n.to.forEach(o => tex(o, mode).catch(() => {}));            // 次に行けそうな場所を先読み
+}
+
+function setMode(m) {
+  mode = m;
+  try { localStorage.setItem('dshop-mode', m); } catch (e) {}
+  document.getElementById('m-day').setAttribute('aria-pressed', m === 'day');
+  document.getElementById('m-night').setAttribute('aria-pressed', m === 'night');
+  if (cur) { const id = cur.id; cur = null; const y = yaw, p = pitch; go(id).then(() => { yaw = y; pitch = p; }); }
+}
+document.getElementById('m-day').onclick = () => setMode('day');
+document.getElementById('m-night').onclick = () => setMode('night');
+
+// 部屋ボタン
+document.getElementById('rooms').innerHTML = N.map(n => `<button data-id="${n.id}">${n.name}</button>`).join('');
+document.getElementById('rooms').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.id, 'room'); };
+
+// 移動の丸印
+let hs = [];
+function buildHot() {
+  hot.innerHTML = cur.to.map(id => `<button class="hs" data-id="${id}" aria-label="${byId[id].name}へ移動"><i></i><span>${byId[id].name}</span></button>`).join('');
+  hs = [...hot.children].map(el => { const n = byId[el.dataset.id]; return {el, n, v:T(n.x - cur.x, n.f - cur.y, n.z - cur.z)}; });
+  for (const h of hs) h.el.onclick = () => go(h.n.id);
+}
+function placeHot() {
+  const w = innerWidth, h = innerHeight;
+  for (const o of hs) {
+    const p = o.v.clone().project(cam);
+    const d = o.v.length();
+    const show = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;
+    o.el.hidden = !show;
+    if (show) { o.el.style.left = (p.x + 1) / 2 * w + 'px'; o.el.style.top = (1 - p.y) / 2 * h + 'px'; o.el.style.setProperty('--s', Math.max(22, Math.min(56, 90 / d)) + 'px'); }
+  }
+}
+
+// 右下の平面図
+const R = [[1.5,0.75,7.03,4.78,'厨房'],[7.09,0,12.52,2.54,'個室'],[9.54,2.66,12.52,4.58,'掘り2'],[9.54,4.88,12.52,6.61,'掘り1'],[9.54,6.61,12.52,9.2,'半個室'],[0,4.78,1.55,6.16,'WC1'],[0,6.16,1.55,7.66,'WC2'],[1.55,8.19,3.72,9.2,'倉庫'],[3.72,8.19,5.56,9.2,''],[2.58,5.08,7.58,5.68,''],[6.98,3.56,7.58,5.08,'']];
+function drawMap() {
+  const s = document.getElementById('plan');
+  const y = rad(yaw), a = rad(38), L = 2.2;
+  const cx = cur.x, cz = cur.z;
+  const p1 = [cx + Math.sin(y - a) * L, cz - Math.cos(y - a) * L], p2 = [cx + Math.sin(y + a) * L, cz - Math.cos(y + a) * L];
+  s.innerHTML = `<path class="rm" d="M1.5 0.75H7.03V0H12.52V9.2H0V4.78H1.5Z"/>` +
+    R.map(r => `<rect class="rm" x="${r[0]}" y="${r[1]}" width="${r[2]-r[0]}" height="${r[3]-r[1]}"/>` + (r[4] ? `<text class="lb" x="${(r[0]+r[2])/2}" y="${(r[1]+r[3])/2+0.15}" text-anchor="middle">${r[4]}</text>` : '')).join('') +
+    `<path class="cone" d="M${cx} ${cz}L${p1[0]} ${p1[1]}L${p2[0]} ${p2[1]}Z"/>` +
+    N.map(n => `<circle class="nd${n === cur ? ' on' : ''}" data-id="${n.id}" cx="${n.x}" cy="${n.z}" r="${n === cur ? 0.32 : 0.22}"><title>${n.name}</title></circle>`).join('');
+}
+document.getElementById('plan').onclick = e => { const c = e.target.closest('circle'); if (c) go(c.dataset.id, 'room'); };
+
+// 見回す（ドラッグ）・タップで進む・ズーム
+let drag = null, moved = 0; const pts = new Map(); let pinch = 0;
+view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = {x:e.clientX, y:e.clientY, yaw, pitch}; moved = 0; view.classList.add('drag'); hideTip(); });
+view.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0]-b[0], a[1]-b[1]); if (pinch) fov = Math.max(35, Math.min(95, fov * pinch / d)); pinch = d; moved = 99; return; }
+  if (!drag) return;
+  const k = fov / innerHeight;
+  yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = Math.max(-85, Math.min(85, drag.pitch + (e.clientY - drag.y) * k));
+  moved = Math.max(moved, Math.hypot(e.clientX - drag.x, e.clientY - drag.y));
+});
+const up = e => {
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+  if (drag && moved < 6 && pts.size === 0) tapMove(e.clientX, e.clientY);
+  if (pts.size === 0) { drag = null; view.classList.remove('drag'); }
+};
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+view.addEventListener('wheel', e => { e.preventDefault(); fov = Math.max(35, Math.min(95, fov + e.deltaY * 0.04)); }, {passive:false});
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') yaw -= 10; if (e.key === 'ArrowRight') yaw += 10; if (e.key === 'ArrowUp') pitch = Math.min(85, pitch + 8); if (e.key === 'ArrowDown') pitch = Math.max(-85, pitch - 8); });
+function tapMove(x, y) {                       // タップした方向にいちばん近い移動先へ
+  const v = new THREE.Vector3((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1, 0.5).unproject(cam).normalize();
+  let best = null, ba = rad(22);
+  for (const o of hs) { const a = v.angleTo(o.v.clone().normalize()); if (a < ba) { ba = a; best = o; } }
+  if (best) go(best.n.id);
+}
+const tip = document.getElementById('tip'); let tipT = setTimeout(hideTip, 6000);
+function hideTip() { tip.style.opacity = 0; clearTimeout(tipT); }
+
+function size() { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+let lastYaw = null;
+function frame() {
+  cam.fov = fov; cam.updateProjectionMatrix();
+  const y = rad(yaw), p = rad(pitch);
+  cam.lookAt(T(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)));
+  renderer.render(scene, cam);
+  if (cur) { placeHot(); if (lastYaw !== Math.round(yaw)) { lastYaw = Math.round(yaw); drawMap(); } }
+  requestAnimationFrame(frame);
+}
+setMode(mode);
+const start = byId[location.hash.slice(1)] ? location.hash.slice(1) : 'p01';
+go(start); frame();
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (byId[id] && (!cur || cur.id !== id)) go(id); });
+}
+</script>
