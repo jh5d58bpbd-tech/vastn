@@ -15,7 +15,7 @@ import numpy as np
 
 import dshop as D
 from dshop import (MATS, NAMES, PRIMS, LIGHTS, VIEWS, srgb, setg, box, rr, cyl,
-                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2)
+                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2)
 
 ENV = (0.01, 0.01, 0.01)
 mat = D.mat
@@ -173,8 +173,8 @@ setg('indirect')
 LE = 0.012
 box(XC0, 0.70, 5.70, XC1, 0.70 + LE, 5.72, 'led', ns=True)          # カウンター天板下（客側）
 box(XC1 + 0.0, 0.70, 3.56, XC1 + 0.02, 0.70 + LE, 5.08, 'led', ns=True)
-box(XH - 0.11, 0.02, ZP + 0.1, XH - 0.10, 0.02 + LE, ZH1, 'led', ns=True)   # 小上がりの縁（足元）
-box(10.10, RH + 0.01, ZH2 - 0.06, XR, RH + 0.01 + LE, ZH2 - 0.05, 'led', ns=True)  # 仕切りの足元
+box(XH - 0.11, 0.02, ZP + 0.1, XH - 0.10, 0.02 + LE, ZA1 - 0.05, 'led', ns=True)   # 小上がりの縁（足元・席2）
+box(XH - 0.11, 0.02, ZA2 + 0.05, XH - 0.10, 0.02 + LE, ZH1, 'led', ns=True)        # 同（席1）
 box(XC0, 0.006, 6.47, XT, 0.006 + LE*0.5, 6.475, 'led', ns=True)    # カウンター席の床の縁（控えめ）
 
 # ------------------------------------------------------------------ カウンター椅子（背付き・黒布張り・木脚）
@@ -287,7 +287,6 @@ koushi((XE1 + XE2) / 2 + 0.01, XE2 - 0.02, ZF - 0.03, y2=2.10)
 
 # 座敷の仕切りに黒い枠（希望デザインの枠付きパネル）
 setg('hori_frame')
-box(10.10, 0, ZH2 - 0.06, 10.16, 1.36, ZH2 + 0.06, 'blk'); box(10.10, 1.30, ZH2 - 0.06, XR, 1.36, ZH2 + 0.06, 'blk')
 box(XH, RH, ZH1 - 0.06, XH + 0.06, 1.36, ZH1 + 0.06, 'blk') if False else None
 
 # exposure helper for the run script
