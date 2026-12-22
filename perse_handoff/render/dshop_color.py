@@ -291,3 +291,6 @@ box(XH, RH, ZH1 - 0.06, XH + 0.06, 1.36, ZH1 + 0.06, 'blk') if False else None
 
 # exposure helper for the run script
 EXPO = 0.70
+
+# 追加の画角：半個室から 掘りごたつ席1 との間仕切り壁の方を見る
+VIEWS['9_半個室_間仕切り壁'] = D.view(10.0, 9.0, 12.0, 6.6, 88)
