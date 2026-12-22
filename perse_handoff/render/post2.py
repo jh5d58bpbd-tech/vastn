@@ -39,7 +39,7 @@ def aces(x):
     a, b, c, d, e = 2.51, 0.03, 2.43, 0.59, 0.14
     return np.clip((x*(a*x+b))/(x*(c*x+d)+e), 0, 1)
 
-def tonemap(img, exposure, wb=(1.0, 1.0, 1.0)):
+def tonemap(img, exposure, wb=(1.0, 1.0, 1.0), vignette=True):
     img = img * np.array(wb, np.float32) * exposure
     # bloom
     bright = np.maximum(img - 2.0, 0)
@@ -51,7 +51,8 @@ def tonemap(img, exposure, wb=(1.0, 1.0, 1.0)):
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     r = np.sqrt(((xx - W/2)/(W/2))**2 + ((yy - H/2)/(H/2))**2)
     vig = 1 - 0.18*np.clip(r - 0.35, 0, None)**1.6
-    out = out * vig[..., None]
+    if vignette:
+        out = out * vig[..., None]
     # gentle s-curve + slight warmth in shadows
     out = np.clip(out, 0, 1)
     out = out + 0.06*(out - out**2)*(out - 0.5)*-2 + 0.0

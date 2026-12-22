@@ -630,6 +630,8 @@ def build(vname, W, H, spp):
     cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(fov)
     cd.shift_x = sx * 0.5; cd.shift_y = sy * (H / W) * 0.5
     cd.clip_start = 0.02
+    if v.get('pano'):                       # 360°パノラマ（ウォークスルー用）
+        cd.type = 'PANO'; cd.panorama_type = 'EQUIRECTANGULAR'; cd.shift_x = cd.shift_y = 0.0
     cam = bpy.data.objects.new('cam', cd)
     cam.location = Vector(P @ np.array([cx, cy, cz]))
     cam.rotation_euler = (math.pi / 2 - math.radians(v.get('down', 0.0)), 0.0, -yaw)   # down: 見下ろす角度（度）
