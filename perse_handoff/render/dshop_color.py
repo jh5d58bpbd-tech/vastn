@@ -27,8 +27,8 @@ mat('plaster_dk', (70, 64, 58), tex=3, bump=1.4, ks=0.03, ex=30)     # 個室の
 mat('kit_wall', (52, 50, 48), tex=3, bump=0.8, ks=0.05, ex=60)       # 厨房の壁（ダーク）
 mat('ceil_blk', (16, 16, 16))
 mat('grid', (176, 122, 72), tex=4, ks=0.04, ex=60, axis=-1)          # 格子天井の木
-mat('vinyl_lt', (146, 144, 140), tex=3, bump=0.3, ks=0.05, ex=80)    # カウンター席 塩ビシート
-mat('tile_dk', (72, 72, 70), tex=12, ks=0.06, ex=90, bump=0.6)       # 通路 フロアタイル 600角
+mat('vinyl_lt', (138, 136, 132), tex=3, bump=0.3, ks=0.05, ex=80)    # カウンター席 塩ビシート
+mat('tile_dk', (30, 30, 29), tex=12, ks=0.12, ex=260, bump=0.6)       # 通路 フロアタイル 600角
 mat('wood_fl', (156, 104, 62), tex=1, ks=0.08, ex=200, axis=0)       # 座敷 木目フローリング
 mat('carpet', (52, 48, 45), tex=8)                                   # 個室 絨毯
 mat('ctr_top', (172, 120, 74), tex=4, ks=0.08, ex=160, axis=0)       # カウンター天板（厚板）
