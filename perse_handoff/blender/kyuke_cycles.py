@@ -632,7 +632,7 @@ def build(vname, W, H, spp):
     cd.clip_start = 0.02
     cam = bpy.data.objects.new('cam', cd)
     cam.location = Vector(P @ np.array([cx, cy, cz]))
-    cam.rotation_euler = (math.pi / 2, 0.0, -yaw)
+    cam.rotation_euler = (math.pi / 2 - math.radians(v.get('down', 0.0)), 0.0, -yaw)   # down: 見下ろす角度（度）
     sc.collection.objects.link(cam); sc.camera = cam
 
     r = sc.render
