@@ -1,0 +1,5 @@
+pipeline/blender/out/
+__pycache__/
+*.npy
+*.npz
+*.exr

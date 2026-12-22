@@ -1,0 +1,296 @@
+"""案件D（和食店）— 色付け版。dshop.py（図面どおりの形）にお客様の希望デザインを重ねる.
+
+希望デザイン: refs/dshop/03_希望デザイン_店内.jpg / 05_希望デザイン_個室.jpg
+- 客席の天井は木の格子天井（上は黒）＋黒いスポット
+- 床：カウンター席＝塩ビシート（ライトグレー）／通路＝フロアタイル（ダークグレー）／座敷＝木目フローリング
+- 壁：左官調のライトグレージュ。厨房は黒・ダークタイル＋酒棚
+- 個室：ダークな壁・濃い絨毯・大理石調テーブル・布張りの椅子・ガラス球ペンダント・照明付き飾り棚・格子の引戸
+- 間接照明は希望デザインにある所だけ（カウンター下・小上がりの縁・仕切りの足元・個室の天井と飾り棚）
+レイアウト（位置・大きさ）は dshop.py のまま。カウンターは参考写真に合わせ H750＋背付き椅子（仮定）。
+"""
+import math
+import random
+
+import numpy as np
+
+import dshop as D
+from dshop import (MATS, NAMES, PRIMS, LIGHTS, VIEWS, srgb, setg, box, rr, cyl,
+                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2)
+
+ENV = (0.01, 0.01, 0.01)
+mat = D.mat
+WARM = (1.0, 0.80, 0.58)
+
+# ------------------------------------------------------------------ materials
+mat('plaster', (198, 190, 178), tex=3, bump=1.2, ks=0.02, ex=20)
+mat('plaster_dk', (70, 64, 58), tex=3, bump=1.4, ks=0.03, ex=30)     # 個室の壁
+mat('kit_wall', (52, 50, 48), tex=3, bump=0.8, ks=0.05, ex=60)       # 厨房の壁（ダーク）
+mat('ceil_blk', (16, 16, 16))
+mat('grid', (176, 122, 72), tex=4, ks=0.04, ex=60, axis=-1)          # 格子天井の木
+mat('vinyl_lt', (138, 136, 132), tex=3, bump=0.3, ks=0.05, ex=80)    # カウンター席 塩ビシート
+mat('tile_dk', (30, 30, 29), tex=12, ks=0.12, ex=260, bump=0.6)       # 通路 フロアタイル 600角
+mat('wood_fl', (156, 104, 62), tex=1, ks=0.08, ex=200, axis=0)       # 座敷 木目フローリング
+mat('carpet', (52, 48, 45), tex=8)                                   # 個室 絨毯
+mat('ctr_top', (172, 120, 74), tex=4, ks=0.08, ex=160, axis=0)       # カウンター天板（厚板）
+mat('ctr_front', (92, 88, 84), tex=3, bump=1.0, ks=0.02, ex=30)
+mat('fabric_dk', (46, 44, 44), tex=8)
+mat('fabric_tp', (96, 84, 74), tex=8)                              # 個室の椅子
+mat('frame_wd', (122, 80, 48), tex=4, ks=0.05, ex=80)
+mat('marble', (44, 41, 38), ks=0.18, ex=400, tex=3, bump=0.2)
+mat('foil', (150, 124, 82), typ=4, ex=40)                            # 飾り棚の箔パネル
+mat('blk', (22, 22, 22), ks=0.06, ex=120)
+mat('panel', (190, 184, 174), tex=3, bump=1.4)                       # 仕切りの左官パネル
+mat('glassb', (240, 236, 228), typ=2)
+mat('bulb', (255, 255, 255), emit=(1.4, 1.0, 0.55))
+mat('led', (255, 255, 255), emit=(0.09, 0.062, 0.03))
+mat('bottle1', (40, 64, 44), ks=0.2, ex=500)
+mat('bottle2', (78, 50, 28), ks=0.2, ex=500)
+mat('vase', (34, 30, 28), ks=0.15, ex=300)
+mat('branch', (70, 54, 40))
+mat('flower', (214, 186, 70))
+mat('zabuton', (48, 46, 50), tex=8)
+mat('frosted', (200, 194, 184), typ=3)
+mat('candle', (255, 255, 255), emit=(2.0, 1.3, 0.6))
+
+
+def M(n): return NAMES[n]
+
+
+def Ry(a):
+    c, s = math.cos(a), math.sin(a); return np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+
+
+def ell(c, radii, R, m, ns=False):
+    Mx = np.diag([1/radii[0], 1/radii[1], 1/radii[2]]) @ np.array(R).T
+    PRIMS.append((D.GROUP[0], 'ell', tuple(c), Mx, max(radii), NAMES[m], D.flags(ns)))
+
+
+def obox(c, h, R, m, ns=False):
+    PRIMS.append((D.GROUP[0], 'box', tuple(c), tuple(h), np.array(R), NAMES[m], D.flags(ns)))
+
+
+def inside(c, x1, z1, x2, z2):
+    return x1 <= c[0] <= x2 and z1 <= c[2] <= z2
+
+
+# ------------------------------------------------------------------ remap the white model's materials by zone
+CTR_K = 0.75 / 1.03                  # カウンターを H750 に
+new = []
+for p in PRIMS:
+    g, kind = p[0], p[1]
+    q = list(p)
+    name = [k for k, v in NAMES.items() if v == p[5]][0]
+    c = p[2]
+    if g in ('stools', 'lights'):
+        continue                                            # 椅子・器具は作り直す
+    if name == 'floor':
+        q[5] = M('tile_dk')
+    elif name == 'ceil':
+        q[5] = M('ceil_blk')
+    elif name == 'tile':
+        q[5] = M('vinyl_lt')
+    elif name == 'raised':
+        q[5] = M('wood_fl')
+    elif name == 'wall':
+        q[5] = M('kit_wall') if inside(c, 1.2, 0.5, 7.1, 4.8) else M('plaster')
+    elif g == 'counter':
+        top = p[3][1] < 0.04
+        cy, hy = c[1] * CTR_K, p[3][1] if top else p[3][1] * CTR_K
+        if top:
+            cy, hy = 0.75 - 0.03, 0.03
+        q[2] = (c[0], cy, c[2]); q[3] = (p[3][0], hy, p[3][2])
+        q[5] = M('ctr_top') if top else M('ctr_front')
+    elif g in ('kosh', 'hanko') and name == 'wood':
+        if kind == 'rbx' and p[3][1] < 0.03 and p[3][0] > 0.5:
+            q[5] = M('marble') if g == 'kosh' else M('ctr_top')           # テーブル天板
+        elif kind == 'rbx':
+            q[5] = M('fabric_tp') if g == 'kosh' else M('fabric_dk')      # 椅子の座・背
+        else:
+            q[5] = M('frame_wd')
+    elif g == 'kosh' and name == 'dark':
+        q[5] = M('blk')
+    elif g == 'hori' and name == 'wood':
+        if kind == 'rbx' and p[3][1] > 0.03:
+            q[5] = M('zabuton')
+        elif kind == 'rbx':
+            q[5] = M('ctr_top')                                             # 座卓
+        elif p[3][1] > 0.5:
+            q[5] = M('panel')                                               # 仕切り
+        else:
+            q[5] = M('frame_wd')                                            # 框
+    elif g in ('reg', 'entrance', 'store') and name == 'wood':
+        q[5] = M('frame_wd')
+    elif g == 'kitchen' and name == 'wood':
+        q[5] = M('blk')
+    new.append(tuple(q))
+PRIMS[:] = new
+LIGHTS[:] = []
+
+# floors per zone (on top of the dark tile)
+setg('floors')
+box(XH, 0, 6.61, XR, 0.004, ZF, 'wood_fl')                 # 半個室 木目
+box(X2 + 0.06, 0, 0.0, XR, 0.005, ZP - 0.06, 'carpet')      # 個室 絨毯
+box(X1, 0, ZK, X2 - 0.06, 0.004, 4.48, 'kit_wall')          # 厨房の床（濃いグレー）
+
+# ------------------------------------------------------------------ 客席の格子天井（上は黒）
+setg('grid')
+GY = 2.42
+def grid_area(x1, z1, x2, z2, step=0.45, w=0.05, d=0.11):
+    x = x1 + 0.1
+    while x < x2:
+        box(x - w/2, GY - d, z1, x + w/2, GY, z2, 'grid', ns=False); x += step
+    z = z1 + 0.1
+    while z < z2:
+        box(x1, GY - d - 0.06, z - w/2, x2, GY - 0.06, z + w/2, 'grid'); z += step
+grid_area(XC0 - 0.05, ZP + 0.06, XR, ZF)                    # カウンター・通路・座敷・半個室
+grid_area(XC0 - 0.05, 4.48, XC0 + 0.0, 5.1) if False else None
+
+# ------------------------------------------------------------------ 照明：黒いスポット（格子の間）＋希望デザインの間接照明
+setg('spots')
+def spot(x, z, aim=None, I=3.2, inner=14, outer=32):
+    y = GY - 0.18
+    a = np.array(aim if aim is not None else (x, 0, z), float) - np.array([x, y, z]); a /= np.linalg.norm(a)
+    cyl((x, GY, z), (x, y + 0.06, z), 0.006, 'blk', ns=True)
+    cyl((x, y + 0.06, z), tuple(np.array([x, y, z]) + a*0.02), 0.035, 'blk', ns=True)
+    light(tuple(np.array([x, y, z]) + a*0.06), I, d=tuple(a), inner=inner, outer=outer)
+light = D.light
+for k in range(5):                                           # カウンター天板
+    spot(XC0 + 0.45 + k*0.95, 5.38, (XC0 + 0.45 + k*0.95, 0.75, 5.38), 1.8)
+for z in (3.9, 4.7):
+    spot(XC1 - 0.30, z, (XC1 - 0.30, 0.75, z), 1.8)
+for z in (3.3, 5.0, 6.8, 8.4):                               # 通路（床と壁を照らす）
+    spot(9.0, z, (9.0, 0, z + 0.3), 2.2, outer=38)
+spot(8.7, 8.7, (8.7, 0, 8.9), 2.4)                           # 入口・レジ
+spot(11.0, 3.82, (11.0, 0.4, 3.82), 2.0); spot(11.0, 5.74, (11.0, 0.4, 5.74), 2.0)   # 座卓
+spot(11.43, 7.96, (11.43, 0.75, 7.96), 3.2)                  # 半個室
+for (x, z) in ((3.2, 6.9), (5.6, 6.9)):                      # カウンター後ろの壁を洗う
+    spot(x, z, (x, 1.2, 7.3), 1.6, outer=40)
+# 厨房（作業灯）
+for x in (3.4, 4.6, 5.8):
+    D.light((x, CH - 0.05, 3.6), 2.6, col=(1.0, 0.92, 0.82))
+
+setg('indirect')
+LE = 0.012
+box(XC0, 0.70, 5.70, XC1, 0.70 + LE, 5.72, 'led', ns=True)          # カウンター天板下（客側）
+box(XC1 + 0.0, 0.70, 3.56, XC1 + 0.02, 0.70 + LE, 5.08, 'led', ns=True)
+box(XH - 0.11, 0.02, ZP + 0.1, XH - 0.10, 0.02 + LE, ZA1 - 0.05, 'led', ns=True)   # 小上がりの縁（足元・席2）
+box(XH - 0.11, 0.02, ZA2 + 0.05, XH - 0.10, 0.02 + LE, ZH1, 'led', ns=True)        # 同（席1）
+box(XC0, 0.006, 6.47, XT, 0.006 + LE*0.5, 6.475, 'led', ns=True)    # カウンター席の床の縁（控えめ）
+
+# ------------------------------------------------------------------ カウンター椅子（背付き・黒布張り・木脚）
+setg('chairs')
+def chair(x, z, face, seat='fabric_dk', frame='frame_wd', sh=0.45, back=0.82):
+    R = Ry(face); loc = lambda v: np.array([x, 0, z]) + R @ np.array(v)
+    for (dx, dz) in ((-0.19, -0.18), (0.19, -0.18), (-0.19, 0.19), (0.19, 0.19)):
+        cyl(tuple(loc((dx, 0, dz))), tuple(loc((dx, sh - 0.03, dz))), 0.016, frame)
+    obox(loc((0, sh - 0.02, 0)), (0.22, 0.03, 0.21), R, seat)
+    for dx in (-0.19, 0.19):
+        cyl(tuple(loc((dx, sh, 0.19))), tuple(loc((dx, back, 0.20))), 0.016, frame)
+    obox(loc((0, (sh + back) / 2 + 0.08, 0.21)), (0.21, (back - sh) / 2 - 0.04, 0.025), R, seat)
+for k in range(6):
+    chair(2.85 + k*0.775, 6.02, 0.0)
+for z in (3.98, 4.71):
+    chair(7.93, z, -math.pi/2)
+
+# ------------------------------------------------------------------ 厨房：黒いフード・酒棚・器
+setg('kitchen_deco')
+box(2.85, 1.75, 2.75, 5.05, 2.15, 3.55, 'blk')                       # 黒いフード
+box(2.24, 1.10, 2.66, 2.28, 2.05, 2.73, 'frame_wd'); box(6.24, 1.10, 2.66, 6.28, 2.05, 2.73, 'frame_wd')
+for y in (1.10, 1.48, 1.86):                                         # 酒棚（厨房の仕切り棚の上、客席から見える）
+    box(2.24, y, 2.62, 6.28, y + 0.03, 2.80, 'frame_wd')
+    box(2.28, y + 0.36, 2.78, 6.24, y + 0.368, 2.80, 'led', ns=True)
+    r = random.Random(int(y * 100))
+    x = 2.36
+    while x < 6.15:
+        h = r.uniform(0.22, 0.30)
+        cyl((x, y + 0.03, 2.71), (x, y + 0.03 + h, 2.71), 0.036, r.choice(('bottle1', 'bottle2')))
+        cyl((x, y + 0.03 + h, 2.71), (x, y + 0.03 + h + 0.06, 2.71), 0.012, 'blk')
+        x += r.uniform(0.13, 0.22)
+
+# ------------------------------------------------------------------ 卓上の花と灯り（入れすぎない）
+setg('deco')
+def ikebana(x, y, z, s=1.0, seed=1):
+    r = random.Random(seed)
+    D.cyl((x, y, z), (x, y + 0.16*s, z), 0.06*s, 'vase')
+    for i in range(7):
+        a = r.random()*2*math.pi; h = r.uniform(0.25, 0.45)*s
+        tip = (x + math.cos(a)*0.12*s, y + 0.16*s + h, z + math.sin(a)*0.12*s)
+        cyl((x, y + 0.14*s, z), tip, 0.004, 'branch')
+        for j in range(4):
+            t = r.uniform(0.4, 1.0)
+            pnt = (x + (tip[0]-x)*t + r.uniform(-0.02, 0.02), y + 0.14*s + (tip[1]-y-0.14*s)*t, z + (tip[2]-z)*t)
+            ell(pnt, (0.012*s, 0.012*s, 0.012*s), np.eye(3), 'flower')
+def candle(x, y, z):
+    cyl((x, y, z), (x, y + 0.08, z), 0.035, 'glassb', ns=True)
+    cyl((x, y + 0.01, z), (x, y + 0.04, z), 0.018, 'candle', ns=True)
+ikebana(3.0, 0.75, 5.35, 1.0, 3); candle(3.6, 0.75, 5.45); candle(5.4, 0.75, 5.45)
+ikebana(11.0, RH + 0.36, 3.6, 0.9, 5); ikebana(11.0, RH + 0.36, 5.55, 0.9, 7)
+candle(11.25, RH + 0.36, 3.95); candle(11.25, RH + 0.36, 5.9)
+
+# ------------------------------------------------------------------ 個室：ダークな壁・折上げ天井の間接照明・ガラス球ペンダント・飾り棚・格子の引戸
+setg('kosh_design')
+e = 0.012
+box(X2 + 0.06, 0, 0.0 + e, X2 + 0.06 + e, 2.40, ZP - 0.06, 'plaster_dk')            # 西
+box(X2 + 0.06, 0, ZP - 0.06 - e, XT, 2.40, ZP - 0.06, 'plaster_dk')                 # 南（入口の左）
+box(XH, 0, ZP - 0.06 - e, 11.97, 2.40, ZP - 0.06, 'plaster_dk')                    # 南（入口の右）
+box(11.97 - e, 0, 0.0, 11.97, 2.40, 1.20, 'plaster_dk'); box(11.97, 0, 1.20, XR, 2.40, 1.20 + e, 'plaster_dk')   # 柱型
+box(XR - e, 0, 1.20, XR, 2.40, ZP - 0.06, 'plaster_dk')                              # 東
+box(X2 + 0.06, 0, 0.0, 8.40, 2.40, e, 'plaster_dk'); box(11.00, 0, 0.0, 11.97, 2.40, e, 'plaster_dk')
+box(8.40, 0, 0.0, 11.00, 0.90, e, 'plaster_dk'); box(8.40, 2.00, 0.0, 11.00, 2.40, e, 'plaster_dk')
+# 折上げ天井（H2,400 の下がり天井に中央の折上げ、縁に間接照明）
+box(X2 + 0.06, 2.40, 0.0, XR, 2.45, 0.45, 'plaster_dk'); box(X2 + 0.06, 2.40, 2.10, XR, 2.45, ZP, 'plaster_dk')
+box(X2 + 0.06, 2.40, 0.45, 7.80, 2.45, 2.10, 'plaster_dk'); box(11.40, 2.40, 0.45, XR, 2.45, 2.10, 'plaster_dk')
+box(7.80, 2.45, 0.45, 11.40, 2.47, 2.10, 'plaster_dk') if False else None
+box(7.80, 2.405, 0.47, 11.40, 2.405 + e, 0.48, 'led', ns=True); box(7.80, 2.405, 2.07, 11.40, 2.405 + e, 2.08, 'led', ns=True)
+# 飾り棚（西の壁、箔パネル＋上からの光）
+box(X2 + 0.072, 0.0, 0.55, X2 + 0.45, 0.80, 2.15, 'blk')
+box(X2 + 0.072, 0.80, 0.70, X2 + 0.09, 1.85, 2.00, 'foil')
+box(X2 + 0.09, 1.83, 0.70, X2 + 0.11, 1.84, 2.00, 'led', ns=True)
+ikebana(X2 + 0.28, 0.80, 1.35, 1.2, 11)
+# テーブル下の間接照明（大理石天板の下）
+for tx in (9.14, 10.54):
+    box(tx - 0.55, 0.05, 1.36 - 0.25, tx + 0.55, 0.62, 1.36 + 0.25, 'blk')
+    box(tx - 0.56, 0.03, 1.36 - 0.26, tx + 0.56, 0.03 + e, 1.36 + 0.26, 'led', ns=True)
+    candle(tx - 0.2, 0.72, 1.36); candle(tx + 0.25, 0.72, 1.30)
+# ガラス球ペンダント（テーブル上に2群）
+r = random.Random(4)
+for tx in (9.14, 10.54):
+    for i in range(7):
+        px, pz = tx + r.uniform(-0.45, 0.45), 1.36 + r.uniform(-0.22, 0.22); py = r.uniform(1.55, 1.95)
+        cyl((px, 2.40, pz), (px, py + 0.11, pz), 0.003, 'blk', ns=True)
+        ell((px, py, pz), (0.11, 0.11, 0.11), np.eye(3), 'glassb', ns=True)
+        ell((px, py, pz), (0.02, 0.03, 0.02), np.eye(3), 'bulb', ns=True)
+    D.light((tx, 1.70, 1.36), 1.4, d=(0, -1, 0), inner=60, outer=88, rad=0.25, up=0.25, col=WARM)
+D.light((X2 + 0.6, 2.2, 1.35), 1.0, d=(-0.6, -1, 0), inner=30, outer=70, rad=0.1, col=WARM)
+# 窓は内側に格子＋すりガラスの建具（希望デザインの暗い個室に合わせる）
+# 格子の引戸（開いた状態で左右に寄せる）＋入口・カウンター裏の壁の格子
+def koushi(x1, x2, z, y2=2.05, n=None):
+    box(x1, 0, z - 0.02, x2, 0.05, z + 0.02, 'frame_wd'); box(x1, y2 - 0.05, z - 0.02, x2, y2, z + 0.02, 'frame_wd')
+    box(x1, 0, z - 0.02, x1 + 0.04, y2, z + 0.02, 'frame_wd'); box(x2 - 0.04, 0, z - 0.02, x2, y2, z + 0.02, 'frame_wd')
+    x = x1 + 0.07
+    while x < x2 - 0.06:
+        box(x, 0.05, z - 0.012, x + 0.018, y2 - 0.05, z + 0.012, 'frame_wd'); x += 0.055
+    box(x1 + 0.04, 0.05, z - 0.004, x2 - 0.04, y2 - 0.05, z + 0.004, 'glassb', ns=True)
+koushi(XT - 0.60, XT - 0.02, ZP + 0.09)
+box(8.38, 0.88, -0.16, 8.42, 2.02, 0.05, 'plaster_dk'); box(10.98, 0.88, -0.16, 11.02, 2.02, 0.05, 'plaster_dk')   # 窓の額縁（すき間の光を止める）
+# 個室の窓（x 8.4–11.0, H900–2,000）の内側に格子戸4枚
+for k in range(4):
+    x1 = 8.40 + k*0.65
+    box(x1, 0.90, 0.02, x1 + 0.65, 2.00, 0.03, 'frosted', ns=True)
+    for xx in np.arange(x1 + 0.05, x1 + 0.62, 0.06):
+        box(xx, 0.90, 0.03, xx + 0.016, 2.00, 0.05, 'frame_wd')
+    box(x1, 0.90, 0.03, x1 + 0.65, 0.94, 0.05, 'frame_wd'); box(x1, 1.96, 0.03, x1 + 0.65, 2.00, 0.05, 'frame_wd')
+koushi(XH + 0.02, XH + 0.60, ZP + 0.09)
+# 入口の両開き扉も格子に
+koushi(XE1 + 0.02, (XE1 + XE2) / 2 - 0.01, ZF - 0.03, y2=2.10)
+koushi((XE1 + XE2) / 2 + 0.01, XE2 - 0.02, ZF - 0.03, y2=2.10)
+
+# 座敷の仕切りに黒い枠（希望デザインの枠付きパネル）
+setg('hori_frame')
+box(XH, RH, ZH1 - 0.06, XH + 0.06, 1.36, ZH1 + 0.06, 'blk') if False else None
+
+# exposure helper for the run script
+EXPO = 0.70
+
+# 追加の画角：半個室から 掘りごたつ席1 との間仕切り壁の方を見る
+VIEWS['9_半個室_間仕切り壁'] = D.view(10.0, 9.0, 12.0, 6.6, 88)
