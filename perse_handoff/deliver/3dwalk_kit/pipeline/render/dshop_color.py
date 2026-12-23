@@ -15,7 +15,7 @@ import numpy as np
 
 import dshop as D
 from dshop import (MATS, NAMES, PRIMS, LIGHTS, VIEWS, srgb, setg, box, rr, cyl,
-                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK)
+                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS, ST1, STAIRS, GENKAN, S2, XS0)
 
 ENV = (0.01, 0.01, 0.01)
 mat = D.mat
@@ -50,6 +50,7 @@ mat('branch', (70, 54, 40))
 mat('flower', (214, 186, 70))
 mat('zabuton', (48, 46, 50), tex=8)
 mat('frosted', (200, 194, 184), typ=3)
+mat('washi', (232, 222, 200), tex=3, bump=0.5, ks=0.01, ex=10)                # ついたての和紙調の面（品番未確定）
 mat('candle', (255, 255, 255), emit=(2.0, 1.3, 0.6))
 # 2026-12 変更（手描きスケッチ＋キッチン参考写真）
 mat('stone', (98, 95, 90), tex=12, bump=0.40, ks=0.03, ex=30)         # 厨房の壁：石目調（グレーの石・品番未確定）
@@ -80,7 +81,8 @@ def inside(c, x1, z1, x2, z2):
 
 
 # ------------------------------------------------------------------ remap the white model's materials by zone
-CTR_K = 0.75 / 1.03                  # カウンターを H750 に
+CT = 0.75 + RS                       # カウンター天板：段上げ床から H750（FLから900・2026-12 仮）
+CTR_K = CT / 1.03
 new = []
 for p in PRIMS:
     g, kind = p[0], p[1]
@@ -105,7 +107,7 @@ for p in PRIMS:
         top = p[3][1] < 0.04
         cy, hy = c[1] * CTR_K, p[3][1] if top else p[3][1] * CTR_K
         if top:
-            cy, hy = 0.75 - 0.03, 0.03
+            cy, hy = CT - 0.03, 0.03
         q[2] = (c[0], cy, c[2]); q[3] = (p[3][0], hy, p[3][2])
         q[5] = M('ctr_top') if top else M('ctr_front')
     elif g in ('kosh', 'hanko') and name == 'wood':
@@ -140,6 +142,51 @@ box(XH, 0, 6.61, XR, 0.004, ZF, 'wood_fl')                 # 半個室 木目
 box(X2 + 0.06, 0, 0.0, XR, 0.005, ZP - 0.06, 'carpet')      # 個室 絨毯
 box(X1, 0, ZK, X2 - 0.06, 0.004, 4.48, 'kit_wall')          # 厨房の床（濃いグレー）
 
+# 段上げの段鼻（木）
+box(XC0, RS - 0.02, 6.45, XT + 0.02, RS + 0.002, 6.475, 'frame_wd')
+box(XT - 0.005, RS - 0.02, ZP + 0.06, XT + 0.02, RS + 0.002, 6.475, 'frame_wd')
+
+# ------------------------------------------------------------------ 掘りごたつの目隠し（2026-12 変更：2段の階段を上がった先に立てる）
+# 座敷の縁（2段目の框の上）に、腰から下だけ縦格子、上は壁で閉じる。出入口は各席 W750（2席の境目側）
+setg('screen')
+SX1, SX2 = XHS, XHS + 0.05                 # 壁厚 50（座敷の縁）
+YK = 1.00                                  # 格子の上端＝腰（FL+1,000・座敷の床から 600・仮）
+HD = 2.20                                  # 出入口の上端（座敷の床から 1,800・仮）
+YC = 2.42                                  # 天井
+OPEN = ((3.83, ZA1), (ZA2, 5.63))          # 出入口 W750 ×2
+def slats(z1, z2, y1, y2, p=0.105, w=0.03):
+    n = max(1, int(round((z2 - z1) / p)))
+    for k in range(n + 1):
+        z = z1 + k * (z2 - z1) / n
+        box(SX1 + 0.005, y1, z - w / 2, SX2 - 0.005, y2, z + w / 2, 'grid')
+for (z1, z2, y0) in ((ZP + 0.06, 3.83, RH), (ZA1, ZA2, 0.0), (5.63, ZH1 - 0.05, RH)):
+    slats(z1 + 0.03, z2 - 0.03, y0, YK - 0.03)                       # 腰から下の格子
+    box(SX1, YK - 0.03, z1, SX2, YK, z2, 'frame_wd')                  # 格子の上の笠木
+    box(SX1, YK, z1, SX2, YC, z2, 'plaster')                          # 上は壁で閉じる
+for (z1, z2) in OPEN:
+    box(SX1, HD, z1, SX2, YC, z2, 'plaster')                          # 出入口の上の小壁
+    box(SX1 - 0.005, HD - 0.03, z1, SX2 + 0.005, HD, z2, 'frame_wd')  # 鴨居
+    for z in (z1, z2 - 0.03):
+        box(SX1 - 0.005, RH, z, SX2 + 0.005, HD, z + 0.03, 'frame_wd')  # 出入口の枠
+# 階段の横の土間：靴を置くところ（石の床＋低い下足棚・品番未確定）
+for (z1, z2) in GENKAN:
+    box(XH, 0, z1, XHS, 0.006, z2, 'stone')                                  # 土間の床
+    box(XHS - 0.02, 0, z1, XHS, RH, z2, 'frame_wd')                          # 座敷の縁の蹴込み
+    box(XHS - 0.36, 0.10, z1 + 0.03, XHS - 0.02, 0.12, z2 - 0.03, 'frame_wd')   # 下足棚（2段）
+    box(XHS - 0.36, 0.26, z1 + 0.03, XHS - 0.02, 0.28, z2 - 0.03, 'frame_wd')
+    for zz in (z1 + 0.03, (z1 + z2) / 2 - 0.01, z2 - 0.05):
+        box(XHS - 0.36, 0.0, zz, XHS - 0.02, 0.28, zz + 0.02, 'frame_wd')     # 棚の仕切り
+    box(XHS - 0.30, 0.004, z1 + 0.03, XHS - 0.29, 0.10, z2 - 0.03, 'led', ns=True)   # 棚下の灯り（控えめ）
+# 階段の手前の靴置き（D350）は通路と同じ黒のタイルのまま（2026-12 指示：白い土間はなし）
+# 2席の間のついたて（座敷の間の溝に立てる・宴会時は外せる。木枠＋和紙調・H 座敷の床から1,200・仮）
+TZ = (ZA1 + ZA2) / 2
+TY = RH + 1.20
+for (x1, x2) in ((SX2 + 0.02, (SX2 + XR) / 2 - 0.005), ((SX2 + XR) / 2 + 0.005, XR - 0.06)):
+    box(x1, 0.06, TZ - 0.015, x2, TY, TZ + 0.015, 'frame_wd')                       # 枠（外形）
+    box(x1 + 0.04, 0.22, TZ - 0.017, x2 - 0.04, TY - 0.04, TZ + 0.017, 'washi', ns=True)   # 和紙調の面
+    for xx in (x1 + 0.06, x2 - 0.06):
+        box(xx - 0.03, 0.0, TZ - 0.14, xx + 0.03, 0.06, TZ + 0.14, 'frame_wd')    # 脚（置くだけ）
+
 # ------------------------------------------------------------------ 天井（2026-12 変更：格子 → 通路だけ一方向の木ルーバー）
 # 通路（カウンター返し〜座敷の階段）の帯：入口から個室の方へ流れる一方向のルーバー（明るい木目・上は黒）
 # それ以外の客席：H2,420 のチャコールの平天井。厨房：木の平天井（格子なし）。個室は折上げ天井のまま
@@ -168,9 +215,9 @@ def spot(x, z, aim=None, I=3.2, inner=14, outer=32):
     light(tuple(np.array([x, y, z]) + a*0.06), I, d=tuple(a), inner=inner, outer=outer)
 light = D.light
 for k in range(5):                                           # カウンター天板
-    spot(XC0 + 0.45 + k*0.95, 5.38, (XC0 + 0.45 + k*0.95, 0.75, 5.38), 1.8)
+    spot(XC0 + 0.45 + k*0.95, 5.38, (XC0 + 0.45 + k*0.95, CT, 5.38), 1.8)
 for z in (3.9, 4.7):
-    spot(XC1 - 0.30, z, (XC1 - 0.30, 0.75, z), 1.8)
+    spot(XC1 - 0.30, z, (XC1 - 0.30, CT, z), 1.8)
 for z in (3.3, 5.0, 6.8, 8.4):                               # 通路（床と壁を照らす）
     spot(9.0, z, (9.0, 0, z + 0.3), 2.2, outer=38)
 spot(8.7, 8.7, (8.7, 0, 8.9), 2.4)                           # 入口・レジ
@@ -185,16 +232,18 @@ for (x, z) in ((3.4, 3.6), (4.6, 3.6), (5.8, 3.6), (3.4, 4.6), (5.8, 4.6), (3.0,
 
 setg('indirect')
 LE = 0.012
-box(XC0, 0.70, 5.70, XC1, 0.70 + LE, 5.72, 'led', ns=True)          # カウンター天板下（客側）
-box(XC1 + 0.0, 0.70, 3.56, XC1 + 0.02, 0.70 + LE, 5.08, 'led', ns=True)
-box(XH + 0.005, 0.02, ZP + 0.1, XH + 0.01, 0.02 + LE, ZA1 - 0.05, 'led', ns=True)   # 階段の段鼻の下（足元・席2）
-box(XH + 0.005, 0.02, ZA2 + 0.05, XH + 0.01, 0.02 + LE, ZH1, 'led', ns=True)        # 同（席1）
-box(XC0, 0.006, 6.47, XT, 0.006 + LE*0.5, 6.475, 'led', ns=True)    # カウンター席の床の縁（控えめ）
+box(XC0, CT - 0.05, 5.70, XC1, CT - 0.05 + LE, 5.72, 'led', ns=True)          # カウンター天板下（客側）
+box(XC1 + 0.0, CT - 0.05, 3.56, XC1 + 0.02, CT - 0.05 + LE, 5.08, 'led', ns=True)
+for (z1, z2) in STAIRS:                                                      # 階段の段鼻の下（足元）
+    box(XS0 + 0.005, 0.02, z1 + 0.03, XS0 + 0.01, 0.02 + LE, z2 - 0.03, 'led', ns=True)
+    box(ST1 - 0.045, S2 - 0.05, z1 + 0.03, ST1 - 0.04, S2 - 0.05 + LE, z2 - 0.03, 'led', ns=True)
+box(XC0, RS - 0.03, 6.475, XT + 0.005, RS - 0.03 + LE, 6.48, 'led', ns=True)   # 段上げの段鼻の下（足元）
+box(XT + 0.005, RS - 0.03, ZP + 0.1, XT + 0.01, RS - 0.03 + LE, 6.47, 'led', ns=True)
 
 # ------------------------------------------------------------------ カウンター椅子（背付き・黒布張り・木脚）
 setg('chairs')
-def chair(x, z, face, seat='fabric_dk', frame='frame_wd', sh=0.45, back=0.82):
-    R = Ry(face); loc = lambda v: np.array([x, 0, z]) + R @ np.array(v)
+def chair(x, z, face, seat='fabric_dk', frame='frame_wd', sh=0.45, back=0.82, y0=0.0):
+    R = Ry(face); loc = lambda v: np.array([x, y0, z]) + R @ np.array(v)
     for (dx, dz) in ((-0.19, -0.18), (0.19, -0.18), (-0.19, 0.19), (0.19, 0.19)):
         cyl(tuple(loc((dx, 0, dz))), tuple(loc((dx, sh - 0.03, dz))), 0.016, frame)
     obox(loc((0, sh - 0.02, 0)), (0.22, 0.03, 0.21), R, seat)
@@ -202,9 +251,9 @@ def chair(x, z, face, seat='fabric_dk', frame='frame_wd', sh=0.45, back=0.82):
         cyl(tuple(loc((dx, sh, 0.19))), tuple(loc((dx, back, 0.20))), 0.016, frame)
     obox(loc((0, (sh + back) / 2 + 0.08, 0.21)), (0.21, (back - sh) / 2 - 0.04, 0.025), R, seat)
 for k in range(6):
-    chair(2.85 + k*0.775, 6.02, 0.0)
+    chair(2.85 + k*0.775, 6.02, 0.0, y0=RS)
 for z in (3.98, 4.71):
-    chair(7.93, z, -math.pi/2)
+    chair(7.93, z, -math.pi/2, y0=RS)
 
 # ------------------------------------------------------------------ 厨房：黒いフード・酒棚・器
 setg('kitchen_deco')
@@ -243,7 +292,7 @@ def ikebana(x, y, z, s=1.0, seed=1):
 def candle(x, y, z):
     cyl((x, y, z), (x, y + 0.08, z), 0.035, 'glassb', ns=True)
     cyl((x, y + 0.01, z), (x, y + 0.04, z), 0.018, 'candle', ns=True)
-ikebana(3.0, 0.75, 5.35, 1.0, 3); candle(3.6, 0.75, 5.45); candle(5.4, 0.75, 5.45)
+ikebana(3.0, CT, 5.35, 1.0, 3); candle(3.6, CT, 5.45); candle(5.4, CT, 5.45)
 ikebana(XK, RH + 0.36, 3.6, 0.9, 5); ikebana(XK, RH + 0.36, 5.55, 0.9, 7)
 candle(XK + 0.25, RH + 0.36, 3.95); candle(XK + 0.25, RH + 0.36, 5.9)
 
