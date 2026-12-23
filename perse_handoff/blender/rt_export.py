@@ -19,7 +19,7 @@ from post2 import aces  # noqa: E402
 
 src, dst = sys.argv[1], sys.argv[2]
 os.makedirs(dst, exist_ok=True)
-EXPO = {'night': 26.0, 'day': 5.2}            # パノラマ各地点の露出の中央値に合わせる
+EXPO = {'night': 32.0, 'day': 5.2}            # パノラマ各地点の露出の中央値に合わせる（夜は 2026-12 デザイン画像に寄せて明るめ：26→32）
 
 d = np.load(os.path.join(src, 'mesh.npz'))
 pos, uv, lpage, tri = d['pos'], d['loop_uv'], d['loop_page'], d['tri']
