@@ -13,12 +13,13 @@ MODE = os.environ.get('TOUR_MODE', 'night')
 if MODE == 'day':
     C.setg('dayfill')
     # 客席の全体照明（天井から広く柔らかく）— 昼の営業の明るさ
+    # 2026-12：光源を天井（GY 2.42）から離して小さくし、天井に丸い光だまり（水玉）が出ないようにした
     for x in (3.4, 5.4, 7.6, 9.0, 10.6, 11.8):
-        for z in (6.0, 7.6, 8.7) if x < 9.5 else (3.4, 5.6, 7.9):
-            C.light((x, CH - 0.25, z), 1.6, inner=70, outer=89, rad=0.6, col=(1.0, 0.95, 0.88))
+        for z in (6.15, 7.6, 8.7) if x < 9.5 else (3.4, 5.6, 7.9):
+            C.light((x, 2.20, z), 1.6, inner=70, outer=89, rad=0.15, col=(1.0, 0.95, 0.88))
     for x in (8.0, 9.6, 11.2):
-        C.light((x, 2.30, 1.3), 1.2, inner=70, outer=89, rad=0.6, col=(1.0, 0.95, 0.88))   # 個室
-    C.light((9.0, CH - 0.25, 4.2), 1.6, inner=70, outer=89, rad=0.6, col=(1.0, 0.95, 0.88))
+        C.light((x, 2.05, 1.3), 1.2, inner=70, outer=89, rad=0.15, col=(1.0, 0.95, 0.88))   # 個室
+    C.light((9.0, 2.20, 4.2), 1.6, inner=70, outer=89, rad=0.15, col=(1.0, 0.95, 0.88))
     C.light((2.05, CH - 0.3, 6.4), 0.25, inner=70, outer=89, rad=0.4)                    # トイレ前
     for z in (5.4, 6.9):
         C.light((0.8, CH - 0.3, z), 0.25, inner=70, outer=89, rad=0.4)                   # トイレ
