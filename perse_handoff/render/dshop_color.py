@@ -15,7 +15,7 @@ import numpy as np
 
 import dshop as D
 from dshop import (MATS, NAMES, PRIMS, LIGHTS, VIEWS, srgb, setg, box, rr, cyl,
-                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS, ST1, STAIRS, GENKAN)
+                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS, ST1, STAIRS, GENKAN, S2)
 
 ENV = (0.01, 0.01, 0.01)
 mat = D.mat
@@ -235,7 +235,7 @@ box(XC0, CT - 0.05, 5.70, XC1, CT - 0.05 + LE, 5.72, 'led', ns=True)          # 
 box(XC1 + 0.0, CT - 0.05, 3.56, XC1 + 0.02, CT - 0.05 + LE, 5.08, 'led', ns=True)
 for (z1, z2) in STAIRS:                                                      # 階段の段鼻の下（足元）
     box(XH + 0.005, 0.02, z1 + 0.03, XH + 0.01, 0.02 + LE, z2 - 0.03, 'led', ns=True)
-    box(ST1 - 0.045, RH - 0.05, z1 + 0.03, ST1 - 0.04, RH - 0.05 + LE, z2 - 0.03, 'led', ns=True)
+    box(ST1 - 0.045, S2 - 0.05, z1 + 0.03, ST1 - 0.04, S2 - 0.05 + LE, z2 - 0.03, 'led', ns=True)
 box(XC0, RS - 0.03, 6.475, XT + 0.005, RS - 0.03 + LE, 6.48, 'led', ns=True)   # 段上げの段鼻の下（足元）
 box(XT + 0.005, RS - 0.03, ZP + 0.1, XT + 0.01, RS - 0.03 + LE, 6.47, 'led', ns=True)
 
