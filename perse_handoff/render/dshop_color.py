@@ -22,12 +22,12 @@ mat = D.mat
 WARM = (1.0, 0.80, 0.58)
 
 # ------------------------------------------------------------------ materials
-mat('plaster', (198, 190, 178), tex=3, bump=1.2, ks=0.02, ex=20)
+mat('plaster', (150, 140, 128), tex=3, bump=1.2, ks=0.02, ex=20)          # 2026-12 参考写真の色：落ち着いたグレージュ
 mat('plaster_dk', (70, 64, 58), tex=3, bump=1.4, ks=0.03, ex=30)     # 個室の壁
 mat('kit_wall', (52, 50, 48), tex=3, bump=0.8, ks=0.05, ex=60)       # 厨房の壁（ダーク）
 mat('ceil_blk', (16, 16, 16))
 mat('grid', (214, 176, 128), tex=4, ks=0.04, ex=60, axis=-1)         # 天井ルーバーの木（明るい木目・2026-12）
-mat('vinyl_lt', (138, 136, 132), tex=3, bump=0.3, ks=0.05, ex=80)    # カウンター席 塩ビシート
+mat('vinyl_lt', (88, 84, 79), tex=3, bump=0.3, ks=0.05, ex=80)    # カウンター席 塩ビシート
 mat('tile_dk', (30, 30, 29), tex=12, ks=0.12, ex=260, bump=0.6)       # 通路 フロアタイル 600角
 mat('wood_fl', (156, 104, 62), tex=1, ks=0.08, ex=200, axis=0)       # 座敷 木目フローリング
 mat('carpet', (52, 48, 45), tex=8)                                   # 個室 絨毯
@@ -47,13 +47,14 @@ mat('bottle1', (40, 64, 44), ks=0.2, ex=500)
 mat('bottle2', (78, 50, 28), ks=0.2, ex=500)
 mat('vase', (34, 30, 28), ks=0.15, ex=300)
 mat('branch', (70, 54, 40))
+mat('leaf', (78, 104, 44), tex=8)                                    # 鉢植えの葉（参考写真の雰囲気）
 mat('flower', (214, 186, 70))
 mat('zabuton', (48, 46, 50), tex=8)
 mat('frosted', (200, 194, 184), typ=3)
 mat('washi', (232, 222, 200), tex=3, bump=0.5, ks=0.01, ex=10)                # ついたての和紙調の面（品番未確定）
 mat('candle', (255, 255, 255), emit=(2.0, 1.3, 0.6))
 # 2026-12 変更（手描きスケッチ＋キッチン参考写真）
-mat('stone', (98, 95, 90), tex=12, bump=0.40, ks=0.03, ex=30)         # 厨房の壁：石目調（グレーの石・品番未確定）
+mat('stone', (124, 119, 111), tex=12, bump=0.9, ks=0.03, ex=30)         # 厨房の壁：石目調（グレーの石・品番未確定）
 mat('ceil_flat', (46, 44, 42), tex=3, bump=0.4)                      # 客席の平天井（チャコール・仮定）
 mat('ceil_wd', (182, 134, 88), tex=1, ks=0.04, ex=80, axis=0)         # 厨房の天井：木の平天井（格子なし）
 mat('tare_face', (54, 52, 50), tex=3, bump=0.8)                      # 垂れ壁の正面（チャコール）
@@ -213,12 +214,12 @@ def spot(x, z, aim=None, I=3.2, inner=14, outer=32):
     a = np.array(aim if aim is not None else (x, 0, z), float) - np.array([x, y, z]); a /= np.linalg.norm(a)
     cyl((x, GY, z), (x, y + 0.06, z), 0.006, 'blk', ns=True)
     cyl((x, y + 0.06, z), tuple(np.array([x, y, z]) + a*0.02), 0.035, 'blk', ns=True)
-    light(tuple(np.array([x, y, z]) + a*0.06), I, d=tuple(a), inner=inner, outer=outer)
+    light(tuple(np.array([x, y, z]) + a*0.06), I, d=tuple(a), inner=inner, outer=outer, col=(1.0, 0.88, 0.72))   # 電球色寄り（参考写真の色）
 light = D.light
 for k in range(5):                                           # カウンター天板
-    spot(XC0 + 0.45 + k*0.95, 5.38, (XC0 + 0.45 + k*0.95, CT, 5.38), 1.8)
+    spot(XC0 + 0.45 + k*0.95, 5.38, (XC0 + 0.45 + k*0.95, CT, 5.38), 1.3)
 for z in (3.9, 4.7):
-    spot(XC1 - 0.30, z, (XC1 - 0.30, CT, z), 1.8)
+    spot(XC1 - 0.30, z, (XC1 - 0.30, CT, z), 1.3)
 for z in (3.3, 5.0, 6.8, 8.4):                               # 通路（床と壁を照らす）
     spot(9.0, z, (9.0, 0, z + 0.3), 2.2, outer=38)
 spot(8.7, 8.7, (8.7, 0, 8.9), 2.4)                           # 入口・レジ
@@ -290,7 +291,10 @@ for y in (1.30, 1.65):
     for (cx, n) in ((2.42, 4), (2.62, 3), (2.75, 2)):
         for i in range(n):
             cyl((cx, y + 0.02 + i*0.03, 2.87), (cx, y + 0.02 + i*0.03 + 0.026, 2.87), 0.07, 'blk')
-box(2.30, 1.95, 2.80, 2.82, 1.96, 2.82, 'led', ns=True)               # 棚の上の灯り（控えめ）
+for y in (1.30, 1.65):
+    box(2.32, y - 0.012, 2.95, 2.80, y - 0.002, 2.98, 'led', ns=True)  # 棚下の灯り（石を照らす）
+box(5.08, 1.18, 2.76, 6.22, 1.19, 2.80, 'led', ns=True)               # 作業台の上の壁を照らす灯り
+box(2.90, 1.70, 2.76, 5.00, 1.71, 2.80, 'led', ns=True)               # フード奥の壁際の灯り（石の凹凸を出す）
 
 # ------------------------------------------------------------------ 卓上の花と灯り（入れすぎない）
 setg('deco')
@@ -305,6 +309,17 @@ def ikebana(x, y, z, s=1.0, seed=1):
             t = r.uniform(0.4, 1.0)
             pnt = (x + (tip[0]-x)*t + r.uniform(-0.02, 0.02), y + 0.14*s + (tip[1]-y-0.14*s)*t, z + (tip[2]-z)*t)
             ell(pnt, (0.012*s, 0.012*s, 0.012*s), np.eye(3), 'flower')
+def plant(x, y, z, seed=11):                                     # 鉢植え（黒い鉢＋小枝の葉・参考写真の雰囲気）
+    r = random.Random(seed)
+    cyl((x, y, z), (x, y + 0.12, z), 0.17, 'vase')
+    for i in range(9):
+        a = r.random()*2*math.pi; h = r.uniform(0.30, 0.55); rr_ = r.uniform(0.08, 0.26)
+        tip = (x + math.cos(a)*rr_, y + 0.12 + h, z + math.sin(a)*rr_)
+        cyl((x, y + 0.10, z), tip, 0.006, 'branch')
+        for j in range(7):
+            t = r.uniform(0.35, 1.0)
+            pnt = (x + (tip[0]-x)*t + r.uniform(-0.05, 0.05), y + 0.12 + (tip[1]-y-0.12)*t + r.uniform(-0.03, 0.03), z + (tip[2]-z)*t + r.uniform(-0.05, 0.05))
+            ell(pnt, (0.045, 0.012, 0.03), Ry(r.random()*3.1), 'leaf')
 def candle(x, y, z):
     cyl((x, y, z), (x, y + 0.08, z), 0.035, 'glassb', ns=True)
     cyl((x, y + 0.01, z), (x, y + 0.04, z), 0.018, 'candle', ns=True)
