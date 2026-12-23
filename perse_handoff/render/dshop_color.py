@@ -15,7 +15,7 @@ import numpy as np
 
 import dshop as D
 from dshop import (MATS, NAMES, PRIMS, LIGHTS, VIEWS, srgb, setg, box, rr, cyl,
-                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS, ST1)
+                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS, ST1, STAIRS, GENKAN)
 
 ENV = (0.01, 0.01, 0.01)
 mat = D.mat
@@ -168,6 +168,15 @@ for (z1, z2) in OPEN:
     box(SX1 - 0.005, HD - 0.03, z1, SX2 + 0.005, HD, z2, 'frame_wd')  # 鴨居
     for z in (z1, z2 - 0.03):
         box(SX1 - 0.005, RH, z, SX2 + 0.005, HD, z + 0.03, 'frame_wd')  # 出入口の枠
+# 階段の横の土間：靴を置くところ（石の床＋低い下足棚・品番未確定）
+for (z1, z2) in GENKAN:
+    box(XH, 0, z1, XHS, 0.006, z2, 'stone')                                  # 土間の床
+    box(XHS - 0.02, 0, z1, XHS, RH, z2, 'frame_wd')                          # 座敷の縁の蹴込み
+    box(XHS - 0.36, 0.10, z1 + 0.03, XHS - 0.02, 0.12, z2 - 0.03, 'frame_wd')   # 下足棚（2段）
+    box(XHS - 0.36, 0.26, z1 + 0.03, XHS - 0.02, 0.28, z2 - 0.03, 'frame_wd')
+    for zz in (z1 + 0.03, (z1 + z2) / 2 - 0.01, z2 - 0.05):
+        box(XHS - 0.36, 0.0, zz, XHS - 0.02, 0.28, zz + 0.02, 'frame_wd')     # 棚の仕切り
+    box(XHS - 0.30, 0.004, z1 + 0.03, XHS - 0.29, 0.10, z2 - 0.03, 'led', ns=True)   # 棚下の灯り（控えめ）
 # 2席の間のついたて（座敷の間の溝に立てる・宴会時は外せる。木枠＋和紙調・H 座敷の床から1,200・仮）
 TZ = (ZA1 + ZA2) / 2
 TY = RH + 1.20
@@ -224,10 +233,9 @@ setg('indirect')
 LE = 0.012
 box(XC0, CT - 0.05, 5.70, XC1, CT - 0.05 + LE, 5.72, 'led', ns=True)          # カウンター天板下（客側）
 box(XC1 + 0.0, CT - 0.05, 3.56, XC1 + 0.02, CT - 0.05 + LE, 5.08, 'led', ns=True)
-box(XH + 0.005, 0.02, ZP + 0.1, XH + 0.01, 0.02 + LE, ZA1 - 0.05, 'led', ns=True)   # 階段の段鼻の下（足元・席2）
-box(XH + 0.005, 0.02, ZA2 + 0.05, XH + 0.01, 0.02 + LE, ZH1, 'led', ns=True)        # 同（席1）
-box(ST1 - 0.045, RH - 0.05, ZP + 0.1, ST1 - 0.04, RH - 0.05 + LE, ZA1 - 0.05, 'led', ns=True)   # 2段目の段鼻の下
-box(ST1 - 0.045, RH - 0.05, ZA2 + 0.05, ST1 - 0.04, RH - 0.05 + LE, ZH1, 'led', ns=True)
+for (z1, z2) in STAIRS:                                                      # 階段の段鼻の下（足元）
+    box(XH + 0.005, 0.02, z1 + 0.03, XH + 0.01, 0.02 + LE, z2 - 0.03, 'led', ns=True)
+    box(ST1 - 0.045, RH - 0.05, z1 + 0.03, ST1 - 0.04, RH - 0.05 + LE, z2 - 0.03, 'led', ns=True)
 box(XC0, RS - 0.03, 6.475, XT + 0.005, RS - 0.03 + LE, 6.48, 'led', ns=True)   # 段上げの段鼻の下（足元）
 box(XT + 0.005, RS - 0.03, ZP + 0.1, XT + 0.01, RS - 0.03 + LE, 6.47, 'led', ns=True)
 
