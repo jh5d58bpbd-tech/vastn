@@ -206,6 +206,17 @@ box(X1, 2.40, ZK, 6.93, 2.42, 5.03, 'ceil_wd')                # 厨房の木の�
 box(X1, 2.40, ZK, X2 - 0.06, 2.42, ZP + 0.06, 'ceil_wd')       # 同（ドリンカー・バックヤード）
 box(2.485, TB - 0.012, 5.03, 7.03, TB, 5.13, 'ceil_wd')        # 垂れ壁の見付け下端（木）
 box(6.93, TB - 0.012, ZP + 0.06, 7.03, TB, 5.03, 'ceil_wd')
+# 垂れ壁から客側へ跳ね出す軒（2026-12 スケッチ：L字・出 750・下端は垂れ壁と同じ FL+2,000・軒裏は木＋ダウンライト・仮）
+NK = 0.75
+EZ, EX = 5.13 + NK, 7.03 + NK                                 # 軒先の位置（長手／返し）
+box(2.605, TB - 0.012, 5.13, EX, TB + 0.05, EZ, 'ceil_wd')     # 軒（長手）
+box(7.03, TB - 0.012, ZP + 0.06, EX, TB + 0.05, 5.13, 'ceil_wd')   # 軒（返し）
+box(2.605, TB + 0.05, 5.13, EX, TB + 0.06, EZ, 'tare_face', ns=True)
+box(7.03, TB + 0.05, ZP + 0.06, EX, TB + 0.06, 5.13, 'tare_face', ns=True)
+box(2.605, TB - 0.03, EZ, EX + 0.03, TB + 0.08, EZ + 0.03, 'frame_wd')   # 軒先の鼻隠し
+box(EX, TB - 0.03, ZP + 0.06, EX + 0.03, TB + 0.08, EZ, 'frame_wd')
+# 段上げの角の柱（100 角・段上げの床から天井まで・仮）
+box(XT - 0.10, RS, 6.47 - 0.10, XT, GY, 6.47, 'frame_wd')
 
 # ------------------------------------------------------------------ 照明：黒いスポット（格子の間）＋希望デザインの間接照明
 setg('spots')
@@ -216,10 +227,13 @@ def spot(x, z, aim=None, I=3.2, inner=14, outer=32):
     cyl((x, y + 0.06, z), tuple(np.array([x, y, z]) + a*0.02), 0.035, 'blk', ns=True)
     light(tuple(np.array([x, y, z]) + a*0.06), I, d=tuple(a), inner=inner, outer=outer, col=(1.0, 0.88, 0.72))   # 電球色寄り（参考写真の色）
 light = D.light
-for k in range(5):                                           # カウンター天板
-    spot(XC0 + 0.45 + k*0.95, 5.38, (XC0 + 0.45 + k*0.95, CT, 5.38), 1.3)
+def eave_dl(x, z, I=0.9):                                    # 軒裏のダウンライト（天板を照らす）
+    cyl((x, TB - 0.014, z), (x, TB - 0.012, z), 0.032, 'lens', ns=True)
+    light((x, TB - 0.05, z), I, inner=14, outer=32, col=(1.0, 0.88, 0.72))
+for k in range(5):                                           # カウンター天板（軒裏から）
+    eave_dl(XC0 + 0.45 + k*0.95, 5.38)
 for z in (3.9, 4.7):
-    spot(XC1 - 0.30, z, (XC1 - 0.30, CT, z), 1.3)
+    eave_dl(XC1 - 0.30, z)
 for z in (3.3, 5.0, 6.8, 8.4):                               # 通路（床と壁を照らす）
     spot(9.0, z, (9.0, 0, z + 0.3), 2.2, outer=38)
 spot(8.7, 8.7, (8.7, 0, 8.9), 2.4)                           # 入口・レジ
