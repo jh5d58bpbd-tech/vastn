@@ -19,7 +19,8 @@ from post2 import aces  # noqa: E402
 
 src, dst = sys.argv[1], sys.argv[2]
 os.makedirs(dst, exist_ok=True)
-EXPO = {'night': 32.0, 'day': 5.2}            # パノラマ各地点の露出の中央値に合わせる（夜は 2026-12 デザイン画像に寄せて明るめ：26→32）
+EXPO = {'night': 44.0, 'day': 5.2}            # パノラマ各地点の露出の中央値に合わせる（夜は 2026-12 デザイン画像の明るさに合わせて 26→44）
+TINT = {'night': (1.04, 1.0, 0.93), 'day': (0.97, 1.0, 1.05)}   # 夜はデザイン画像の暖かい色合いに寄せる
 
 d = np.load(os.path.join(src, 'mesh.npz'))
 pos, uv, lpage, tri = d['pos'], d['loop_uv'], d['loop_page'], d['tri']
@@ -76,9 +77,9 @@ for f in sorted(glob.glob(os.path.join(src, '*_[0-9].npy'))):
     name = os.path.basename(f)[:-4]
     mode = name.split('_')[0]
     img = np.load(f).astype(np.float32)
-    o = aces(img * np.array((0.97, 1.0, 1.05), np.float32) * EXPO[mode])     # にじみ（bloom）はテクスチャでは付けない
+    o = aces(img * np.array(TINT[mode], np.float32) * EXPO[mode])     # にじみ（bloom）はテクスチャでは付けない
     o = np.where(o <= 0.0031308, o * 12.92, 1.055 * np.power(np.maximum(o, 0), 1 / 2.4) - 0.055)
-    con, sat = 0.16, 1.05
+    con, sat = (0.08, 1.08) if mode == 'night' else (0.16, 1.05)   # 夜はデザイン画像のように柔らかいコントラスト
     o = np.clip(o + con * (o - 0.5) * (1 - np.abs(2 * o - 1)) * 2, 0, 1)
     o = np.clip(o - con * 0.04 * (1 - o) ** 3, 0, 1)
     g = (0.2126 * o[..., 0] + 0.7152 * o[..., 1] + 0.0722 * o[..., 2])[..., None]
