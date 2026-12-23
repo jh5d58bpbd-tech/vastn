@@ -15,7 +15,7 @@ import numpy as np
 
 import dshop as D
 from dshop import (MATS, NAMES, PRIMS, LIGHTS, VIEWS, srgb, setg, box, rr, cyl,
-                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS)
+                   CH, X1, X2, XR, ZK, ZT, ZF, XC0, XC1, XT, XH, ZP, ZH2, ZH1, RH, XE1, XE2, ZA1, ZA2, XHS, TB, XK, RS, ST1)
 
 ENV = (0.01, 0.01, 0.01)
 mat = D.mat
@@ -50,6 +50,7 @@ mat('branch', (70, 54, 40))
 mat('flower', (214, 186, 70))
 mat('zabuton', (48, 46, 50), tex=8)
 mat('frosted', (200, 194, 184), typ=3)
+mat('washi', (232, 222, 200), tex=3, bump=0.5, ks=0.01, ex=10)                # ついたての和紙調の面（品番未確定）
 mat('candle', (255, 255, 255), emit=(2.0, 1.3, 0.6))
 # 2026-12 変更（手描きスケッチ＋キッチン参考写真）
 mat('stone', (98, 95, 90), tex=12, bump=0.40, ks=0.03, ex=30)         # 厨房の壁：石目調（グレーの石・品番未確定）
@@ -167,6 +168,14 @@ for (z1, z2) in OPEN:
     box(SX1 - 0.005, HD - 0.03, z1, SX2 + 0.005, HD, z2, 'frame_wd')  # 鴨居
     for z in (z1, z2 - 0.03):
         box(SX1 - 0.005, RH, z, SX2 + 0.005, HD, z + 0.03, 'frame_wd')  # 出入口の枠
+# 2席の間のついたて（座敷の間の溝に立てる・宴会時は外せる。木枠＋和紙調・H 座敷の床から1,200・仮）
+TZ = (ZA1 + ZA2) / 2
+TY = RH + 1.20
+for (x1, x2) in ((SX2 + 0.02, (SX2 + XR) / 2 - 0.005), ((SX2 + XR) / 2 + 0.005, XR - 0.06)):
+    box(x1, 0.06, TZ - 0.015, x2, TY, TZ + 0.015, 'frame_wd')                       # 枠（外形）
+    box(x1 + 0.04, 0.22, TZ - 0.017, x2 - 0.04, TY - 0.04, TZ + 0.017, 'washi', ns=True)   # 和紙調の面
+    for xx in (x1 + 0.06, x2 - 0.06):
+        box(xx - 0.03, 0.0, TZ - 0.14, xx + 0.03, 0.06, TZ + 0.14, 'frame_wd')    # 脚（置くだけ）
 
 # ------------------------------------------------------------------ 天井（2026-12 変更：格子 → 通路だけ一方向の木ルーバー）
 # 通路（カウンター返し〜座敷の階段）の帯：入口から個室の方へ流れる一方向のルーバー（明るい木目・上は黒）
@@ -217,6 +226,8 @@ box(XC0, CT - 0.05, 5.70, XC1, CT - 0.05 + LE, 5.72, 'led', ns=True)          # 
 box(XC1 + 0.0, CT - 0.05, 3.56, XC1 + 0.02, CT - 0.05 + LE, 5.08, 'led', ns=True)
 box(XH + 0.005, 0.02, ZP + 0.1, XH + 0.01, 0.02 + LE, ZA1 - 0.05, 'led', ns=True)   # 階段の段鼻の下（足元・席2）
 box(XH + 0.005, 0.02, ZA2 + 0.05, XH + 0.01, 0.02 + LE, ZH1, 'led', ns=True)        # 同（席1）
+box(ST1 - 0.045, RH - 0.05, ZP + 0.1, ST1 - 0.04, RH - 0.05 + LE, ZA1 - 0.05, 'led', ns=True)   # 2段目の段鼻の下
+box(ST1 - 0.045, RH - 0.05, ZA2 + 0.05, ST1 - 0.04, RH - 0.05 + LE, ZH1, 'led', ns=True)
 box(XC0, RS - 0.03, 6.475, XT + 0.005, RS - 0.03 + LE, 6.48, 'led', ns=True)   # 段上げの段鼻の下（足元）
 box(XT + 0.005, RS - 0.03, ZP + 0.1, XT + 0.01, RS - 0.03 + LE, 6.47, 'led', ns=True)
 
