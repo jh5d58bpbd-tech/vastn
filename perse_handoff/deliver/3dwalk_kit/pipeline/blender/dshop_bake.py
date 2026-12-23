@@ -108,7 +108,7 @@ def denoise(color, albedo, normal):
 # 焼き込みでは「ヘアラインのステンレスを少し離れて見た明るさ」の拡散グレーに置き換える。
 for i, m in enumerate(K.kyuke.MATS):
     if m[1] == 4:
-        K.kyuke.MATS[i] = (tuple(c * 0.22 for c in m[0]), 0, 3, 0.0, m[4], m[5], 0.3, m[7])
+        K.kyuke.MATS[i] = (tuple(c * 0.14 for c in m[0]), 0, 3, 0.0, m[4], m[5], 0.3, m[7])
 
 t0 = time.time()
 sc = K.build('p02_通路', 64, 32, SPP)
