@@ -106,14 +106,12 @@ def label(d, xy, t, s=26, fill=INK):
 
 
 # ================================================================== 平面図
-def plan():
-    s = 1000 / 50 / 25.4 * DPI              # 1/50: px/m
-    ox, oz = 420, 330
-    P = lambda x, z: (ox + x * s, oz + z * s)
-    ZF = D.ZF
-    im = Image.new('RGB', (W, H), 'white'); d = ImageDraw.Draw(im)
-    CUT = 1.20
-    below = [r for r in PR if r['hi'][1] <= CUT + 1e-3 and r['hi'][1] > -0.01 and not (r['k'] == 'box' and r['m'] in ('floor',))]
+def plan_base(d, P, s, fade=0.0, skip=(), eave=True, CUT=1.20):
+    """平面図の下地（FL+CUT で切断）。fade で淡く、skip でグループを省く."""
+    def fc_(c): return tuple(int(v * (1 - fade) + 255 * fade) for v in c)
+    gry = fc_(GRY)
+    PRS = [r for r in PR if r['g'] not in skip]
+    below = [r for r in PRS if r['hi'][1] <= CUT + 1e-3 and r['hi'][1] > -0.01 and not (r['k'] == 'box' and r['m'] in ('floor',))]
     below.sort(key=lambda r: r['hi'][1])
     for r in below:
         if r['k'] in ('box', 'rbx'):
@@ -125,33 +123,44 @@ def plan():
             poly = [P(*v) for v in pts]
             thin = (r['hi'][1] - r['lo'][1]) < 0.03 and r['hi'][1] < 0.02     # 床の仕上げ
             fc = tuple(int(v * 0.55 + 255 * 0.45) for v in r['c']) if thin else r['c']
-            d.polygon(poly, fill=fc, outline=None if thin else GRY, width=1 if thin else 2)
+            d.polygon(poly, fill=fc_(fc), outline=None if thin else gry, width=1 if thin else 2)
         elif r['k'] == 'cyl':
             a, b, rad = r['p'][2], r['p'][3], r['p'][4]
             if abs(a[0] - b[0]) < 1e-3 and abs(a[2] - b[2]) < 1e-3:
                 x, z = a[0], a[2]
-                d.ellipse((*P(x - rad, z - rad), *P(x + rad, z + rad)), fill=r['c'], outline=GRY)
+                d.ellipse((*P(x - rad, z - rad), *P(x + rad, z + rad)), fill=fc_(r['c']), outline=gry)
             else:
-                d.line((*P(a[0], a[2]), *P(b[0], b[2])), fill=GRY, width=max(2, int(rad * 2 * s)))
+                d.line((*P(a[0], a[2]), *P(b[0], b[2])), fill=gry, width=max(2, int(rad * 2 * s)))
         elif r['k'] == 'ell':
             lo, hi = r['lo'], r['hi']
-            d.ellipse((*P(lo[0], lo[2]), *P(hi[0], hi[2])), fill=r['c'], outline=GRY)
-    # 上部（軒・垂れ壁）：破線
+            d.ellipse((*P(lo[0], lo[2]), *P(hi[0], hi[2])), fill=fc_(r['c']), outline=gry)
+
     def dashed_rect(x1, z1, x2, z2, c=INK, w=3, dash=18):
         for (a, b) in (((x1, z1), (x2, z1)), ((x2, z1), (x2, z2)), ((x2, z2), (x1, z2)), ((x1, z2), (x1, z1))):
             A, B = np.array(P(*a)), np.array(P(*b)); L = np.linalg.norm(B - A); n = max(1, int(L // dash))
             for i in range(0, n, 2):
                 d.line((*(A + (B - A) * i / n), *(A + (B - A) * min(n, i + 1) / n)), fill=c, width=w)
     NK = 0.75
-    dashed_rect(D.XC0 + 0.025, 5.13, 7.03 + NK + 0.04, 5.13 + NK + 0.04, c=(150, 105, 60))
-    dashed_rect(7.03, D.ZP + 0.06, 7.03 + NK + 0.04, 5.13, c=(150, 105, 60))
-    # 切断面（FL+1,200 を横切る部材）＝濃く
-    cut = [r for r in PR if r['lo'][1] < CUT < r['hi'][1] and r['k'] in ('box', 'rbx')]
+    if eave:                                    # 上部（軒）：破線
+        dashed_rect(D.XC0 + 0.025, 5.13, 7.03 + NK + 0.04, 5.13 + NK + 0.04, c=(150, 105, 60))
+        dashed_rect(7.03, D.ZP + 0.06, 7.03 + NK + 0.04, 5.13, c=(150, 105, 60))
+    # 切断面（FL+CUT を横切る部材）＝濃く
+    cut = [r for r in PRS if r['lo'][1] < CUT < r['hi'][1] and r['k'] in ('box', 'rbx')]
     for r in cut:
         q = r['q']; pts = q[:, [0, 2]]
         x1, z1 = pts.min(0); x2, z2 = pts.max(0)
         wall = r['m'] in ('wall', 'plaster', 'plaster_dk', 'kit_wall', 'tare_face', 'ctr_front') and min(x2 - x1, z2 - z1) >= 0.05
-        d.rectangle((*P(x1, z1), *P(x2, z2)), fill=(70, 66, 62) if wall else r['c'], outline=INK, width=3 if wall else 2)
+        d.rectangle((*P(x1, z1), *P(x2, z2)), fill=(70, 66, 62) if wall else fc_(r['c']), outline=INK, width=3 if wall else 2)
+    return dashed_rect
+
+
+def plan():
+    s = 1000 / 50 / 25.4 * DPI              # 1/50: px/m
+    ox, oz = 420, 330
+    P = lambda x, z: (ox + x * s, oz + z * s)
+    ZF = D.ZF
+    im = Image.new('RGB', (W, H), 'white'); d = ImageDraw.Draw(im)
+    plan_base(d, P, s)
     # 室名
     names = [((D.X1 + D.X2) / 2, 1.6, '厨房'), ((D.X2 + D.XR) / 2, 2.05, '個室'), (5.0, 6.15, 'カウンター席（段上げ +150）'),
              (8.95, 6.0, '通路'), (11.2, 3.75, '掘りごたつ席2'), (11.2, 5.8, '掘りごたつ席1'), (11.0, 7.9, '半個室'),
